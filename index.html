@@ -127,6 +127,23 @@
     }
     .brand h1 { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
     .brand span { display: block; font-size: 12px; color: var(--muted); }
+    .sync-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #9aa39c;
+      display: inline-block;
+    }
+    .sync-dot.ok { background: var(--ok); }
+    .sync-dot.busy { background: var(--warn); }
+    .sync-dot.err { background: var(--danger); }
 
     .header-actions { display: flex; gap: 8px; align-items: center; }
 
@@ -468,7 +485,7 @@
     <div class="pin-card">
       <div class="pin-logo">🧺</div>
       <h1>DispensaViva</h1>
-      <p id="pinSubtitle">Inserisci il Codice Famiglia (4–6 cifre) per accedere alla dispensa condivisa.</p>
+      <p id="pinSubtitle">Connessione al database di famiglia...</p>
       <input id="pinInput" class="pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="••••" autocomplete="off" />
       <div id="pinError" class="pin-error"></div>
       <button id="pinSubmitBtn" class="btn btn-primary btn-full">Entra</button>
@@ -482,7 +499,10 @@
         <div class="brand-icon">🧺</div>
         <div>
           <h1>DispensaViva</h1>
-          <span>Gestione scadenze famiglia</span>
+          <span class="sync-status">
+            <i id="syncDot" class="sync-dot"></i>
+            <span id="syncText">Connessione...</span>
+          </span>
         </div>
       </div>
       <div class="header-actions">
@@ -627,7 +647,13 @@
 
   <div id="toast" class="toast"></div>
 
+  <!-- Client Supabase -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
+    const SUPABASE_URL = 'https://wwbvwwkqgfcetxpprdez.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable__lrM_bBltqpWaz9P1JvUhw_M5mY-0Pb';
+    const FAMILY_ID = 'famiglia';
+
     const STORAGE_KEY = 'dispensaviva_data_v1';
     const SESSION_UNLOCK_KEY = 'dispensaviva_unlocked';
 
@@ -642,28 +668,123 @@
       { name: 'Petto di pollo', brand: '', zone: 'Freezer' }
     ];
 
-    let state = loadState();
-    let currentZone = 'Tutto';
+    const sb = window.supabase
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+      : null;
 
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          return {
-            pin: parsed.pin || null,
-            items: Array.isArray(parsed.items) ? parsed.items : [],
-            dictionary: Array.isArray(parsed.dictionary) && parsed.dictionary.length
-              ? parsed.dictionary
-              : [...DEFAULT_DICTIONARY]
-          };
-        }
-      } catch (e) {}
-      return { pin: null, items: [], dictionary: [...DEFAULT_DICTIONARY] };
+    let state = loadLocalState();
+    let currentZone = 'Tutto';
+    let lastClientSave = 0;
+
+    function normalizeState(raw) {
+      return {
+        pin: raw && raw.pin ? String(raw.pin) : null,
+        items: raw && Array.isArray(raw.items) ? raw.items : [],
+        dictionary: raw && Array.isArray(raw.dictionary) && raw.dictionary.length
+          ? raw.dictionary
+          : [...DEFAULT_DICTIONARY]
+      };
     }
 
-    function saveState() {
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return normalizeState(JSON.parse(raw));
+      } catch (e) {}
+      return normalizeState(null);
+    }
+
+    function setSyncStatus(mode, text) {
+      const dot = document.getElementById('syncDot');
+      const label = document.getElementById('syncText');
+      if (!dot || !label) return;
+      dot.className = 'sync-dot ' + (mode || '');
+      label.textContent = text;
+    }
+
+    function saveLocalOnly() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    async function saveState() {
+      saveLocalOnly();
+      if (!sb) {
+        setSyncStatus('err', 'Solo locale');
+        return;
+      }
+      setSyncStatus('busy', 'Salvataggio...');
+      lastClientSave = Date.now();
+      const { error } = await sb
+        .from('dispensa_state')
+        .upsert({
+          id: FAMILY_ID,
+          payload: state,
+          updated_at: new Date().toISOString()
+        });
+
+      if (error) {
+        console.error('Errore salvataggio Supabase:', error.message);
+        setSyncStatus('err', 'Offline (locale)');
+        showToast('Salvato sul telefono (offline)');
+      } else {
+        setSyncStatus('ok', 'Sincronizzato');
+      }
+    }
+
+    async function loadFromCloud() {
+      if (!sb) {
+        setSyncStatus('err', 'Solo locale');
+        return false;
+      }
+      setSyncStatus('busy', 'Sincronizzazione...');
+      const { data, error } = await sb
+        .from('dispensa_state')
+        .select('payload')
+        .eq('id', FAMILY_ID)
+        .maybeSingle();
+
+      if (error) {
+        console.error('Errore lettura Supabase:', error.message);
+        setSyncStatus('err', 'Offline (locale)');
+        return false;
+      }
+      if (data && data.payload) {
+        state = normalizeState(data.payload);
+        saveLocalOnly();
+        setSyncStatus('ok', 'Sincronizzato');
+        return true;
+      }
+      setSyncStatus('ok', 'Sincronizzato');
+      return false;
+    }
+
+    function subscribeToCloud() {
+      if (!sb) return;
+      sb.channel('dispensa_sync')
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'dispensa_state',
+            filter: `id=eq.${FAMILY_ID}`
+          },
+          (change) => {
+            if (!change.new || !change.new.payload) return;
+            // Evita rimbalzi immediati sullo stesso dispositivo
+            if (Date.now() - lastClientSave < 800) return;
+            state = normalizeState(change.new.payload);
+            saveLocalOnly();
+            updateAuthUI();
+            if (!appEl.classList.contains('hidden')) {
+              render();
+            }
+            setSyncStatus('ok', 'Sincronizzato');
+          }
+        )
+        .subscribe((status) => {
+          if (status === 'SUBSCRIBED') setSyncStatus('ok', 'Sincronizzato');
+        });
     }
 
     function showToast(msg) {
@@ -681,7 +802,7 @@
     const pinError = document.getElementById('pinError');
     const pinSubmitBtn = document.getElementById('pinSubmitBtn');
 
-    function initAuth() {
+    function updateAuthUI() {
       if (!state.pin) {
         pinSubtitle.textContent = 'Prima configurazione: scegli un Codice Famiglia (4–6 cifre) che userete tu e tua moglie.';
         pinSubmitBtn.textContent = 'Imposta e inizia';
@@ -689,6 +810,12 @@
         pinSubtitle.textContent = 'Inserisci il Codice Famiglia per sbloccare la dispensa.';
         pinSubmitBtn.textContent = 'Entra';
       }
+    }
+
+    async function initAuth() {
+      await loadFromCloud();
+      updateAuthUI();
+      subscribeToCloud();
 
       if (state.pin && localStorage.getItem(SESSION_UNLOCK_KEY) === '1') {
         unlockApp();
@@ -1065,11 +1192,11 @@
         try {
           const imported = JSON.parse(reader.result);
           if (!Array.isArray(imported.items)) throw new Error('Formato non valido');
-          state = {
+          state = normalizeState({
             pin: imported.pin || state.pin,
             items: imported.items,
             dictionary: Array.isArray(imported.dictionary) ? imported.dictionary : state.dictionary
-          };
+          });
           saveState();
           render();
           settingsModal.classList.add('hidden');
