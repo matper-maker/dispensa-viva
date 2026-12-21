@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DispensaViva</title>
+
+  <!-- Ottimizzazione Apple iOS/macOS e PWA -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="DispensaViva" />
+  <meta name="theme-color" content="#3f624d" />
+
+  <style>
+    :root {
+      --bg: #f6f7f5;
+      --surface: #ffffff;
+      --surface-soft: #eef2ee;
+      --text: #1c1f1d;
+      --muted: #667068;
+      --primary: #3f624d;
+      --primary-hover: #314d3c;
+      --border: #e1e6e1;
+
+      --danger: #d94336;
+      --danger-bg: #fdeceb;
+      --warn: #d48806;
+      --warn-bg: #fff5db;
+      --ok: #2e7d4f;
+      --ok-bg: #e7f4ec;
+
+      --radius: 16px;
+      --radius-sm: 12px;
+      --shadow: 0 4px 16px rgba(28, 31, 29, 0.05);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-top: var(--safe-top);
+      padding-bottom: calc(24px + var(--safe-bottom));
+      min-height: 100vh;
+    }
+
+    /* Schermata PIN */
+    .pin-screen {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .pin-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 32px 24px;
+      width: 100%;
+      max-width: 360px;
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+    .pin-logo {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: var(--surface-soft);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      margin-bottom: 12px;
+    }
+    .pin-card h1 { margin: 0 0 6px; font-size: 24px; letter-spacing: -0.02em; }
+    .pin-card p { margin: 0 0 20px; color: var(--muted); font-size: 14px; line-height: 1.4; }
+    .pin-input {
+      width: 100%;
+      font-size: 26px;
+      letter-spacing: 0.35em;
+      text-align: center;
+      padding: 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+      margin-bottom: 12px;
+    }
+    .pin-input:focus { border-color: var(--primary); background: var(--surface); }
+    .pin-error { color: var(--danger); font-size: 13px; min-height: 18px; margin-bottom: 8px; }
+
+    /* Layout principale */
+    .app { max-width: 1100px; margin: 0 auto; padding: 16px; }
+    .hidden { display: none !important; }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: var(--primary);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+    .brand h1 { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
+    .brand span { display: block; font-size: 12px; color: var(--muted); }
+
+    .header-actions { display: flex; gap: 8px; align-items: center; }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-icon { width: 40px; height: 40px; padding: 0; font-size: 18px; }
+    .btn-danger { color: var(--danger); border-color: #f3cbc7; background: var(--danger-bg); }
+    .btn-full { width: 100%; }
+
+    /* Card riepilogo */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+    }
+    .stat-card.alert { background: var(--danger-bg); border-color: #f5cbc6; }
+    .stat-card .label { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    .stat-card.alert .label { color: var(--danger); }
+    .stat-card .value { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+    .stat-card.alert .value { color: var(--danger); }
+
+    /* Barra controlli */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .search-wrap {
+      flex: 1;
+      min-width: 200px;
+      position: relative;
+    }
+    .search-wrap input {
+      width: 100%;
+      padding: 11px 14px 11px 38px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 15px;
+      color: var(--text);
+      outline: none;
+    }
+    .search-wrap input:focus { border-color: var(--primary); }
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      opacity: 0.55;
+      pointer-events: none;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      background: var(--surface-soft);
+      padding: 4px;
+      border-radius: var(--radius-sm);
+      overflow-x: auto;
+    }
+    .tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 13px;
+      border-radius: 9px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tab.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+    }
+
+    /* Griglia prodotti */
+    .items-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 12px;
+    }
+    .item-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .item-title { font-size: 16px; font-weight: 700; margin: 0 0 2px; }
+    .item-meta { font-size: 13px; color: var(--muted); }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge.danger { background: var(--danger-bg); color: var(--danger); }
+    .badge.warn { background: var(--warn-bg); color: var(--warn); }
+    .badge.ok { background: var(--ok-bg); color: var(--ok); }
+
+    .item-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 8px;
+      border-top: 1px solid var(--bg);
+    }
+    .qty-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg);
+      padding: 3px;
+      border-radius: 10px;
+    }
+    .qty-btn {
+      width: 28px;
+      height: 28px;
+      border: none;
+      background: var(--surface);
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+    .qty-val { font-size: 14px; font-weight: 700; min-width: 18px; text-align: center; }
+    .item-actions { display: flex; gap: 6px; }
+    .mini-btn {
+      width: 32px;
+      height: 32px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 9px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+    }
+
+    .empty {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 48px 16px;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      color: var(--muted);
+    }
+
+    /* Modali */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(18, 22, 19, 0.45);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 50;
+      padding: 12px;
+    }
+    @media (min-width: 640px) {
+      .modal-backdrop { align-items: center; }
+    }
+    .modal {
+      background: var(--surface);
+      width: 100%;
+      max-width: 480px;
+      border-radius: 22px;
+      padding: 20px;
+      max-height: 92vh;
+      overflow-y: auto;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.18);
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .modal-head h2 { margin: 0; font-size: 19px; }
+
+    .field { margin-bottom: 14px; position: relative; }
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .field input, .field select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 15px;
+      color: var(--text);
+      outline: none;
+    }
+    .field input:focus, .field select:focus {
+      border-color: var(--primary);
+      background: var(--surface);
+    }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    /* Chip rapidi e autocompletamento */
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip:hover { background: var(--surface-soft); border-color: var(--primary); }
+
+    .suggestions {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12);
+      z-index: 60;
+      margin-top: 4px;
+      overflow: hidden;
+    }
+    .suggestion-item {
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      font-size: 14px;
+      border-bottom: 1px solid var(--bg);
+    }
+    .suggestion-item:last-child { border-bottom: none; }
+    .suggestion-item:hover { background: var(--surface-soft); }
+    .suggestion-brand { color: var(--primary); font-weight: 600; }
+    .suggestion-zone { font-size: 12px; color: var(--muted); }
+
+    .modal-footer {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: calc(20px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1c1f1d;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .toast.show { opacity: 1; }
+
+    /* Responsive iPhone */
+    @media (max-width: 640px) {
+      .summary-grid { grid-template-columns: repeat(2, 1fr); }
+      .header-actions .hide-sm { display: none; }
+      .row-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Schermata Accesso PIN -->
+  <div id="pinScreen" class="pin-screen">
+    <div class="pin-card">
+      <div class="pin-logo">🧺</div>
+      <h1>DispensaViva</h1>
+      <p id="pinSubtitle">Inserisci il Codice Famiglia (4–6 cifre) per accedere alla dispensa condivisa.</p>
+      <input id="pinInput" class="pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="••••" autocomplete="off" />
+      <div id="pinError" class="pin-error"></div>
+      <button id="pinSubmitBtn" class="btn btn-primary btn-full">Entra</button>
+    </div>
+  </div>
+
+  <!-- App Principale -->
+  <div id="app" class="app hidden">
+    <header>
+      <div class="brand">
+        <div class="brand-icon">🧺</div>
+        <div>
+          <h1>DispensaViva</h1>
+          <span>Gestione scadenze famiglia</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="openSettingsBtn" class="btn btn-icon" title="Impostazioni e Backup">⚙️</button>
+        <button id="openAddBtn" class="btn btn-primary">+ <span class="hide-sm">Aggiungi</span></button>
+      </div>
+    </header>
+
+    <!-- Riepilogo -->
+    <section class="summary-grid">
+      <div class="stat-card alert" data-filter="Expiring">
+        <div class="label">In scadenza (≤ 7 gg)</div>
+        <div id="statExpiring" class="value">0</div>
+      </div>
+      <div class="stat-card" data-filter="Frigo">
+        <div class="label">🧊 Frigo</div>
+        <div id="statFrigo" class="value">0</div>
+      </div>
+      <div class="stat-card" data-filter="Dispensa">
+        <div class="label">🥫 Dispensa</div>
+        <div id="statDispensa" class="value">0</div>
+      </div>
+      <div class="stat-card" data-filter="Freezer">
+        <div class="label">❄️ Freezer</div>
+        <div id="statFreezer" class="value">0</div>
+      </div>
+    </section>
+
+    <!-- Ricerca e filtri -->
+    <section class="controls">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input id="searchInput" type="search" placeholder="Cerca prodotto o marca..." />
+      </div>
+      <div class="tabs" id="zoneTabs">
+        <button class="tab active" data-zone="Tutto">Tutto</button>
+        <button class="tab" data-zone="Frigo">Frigo</button>
+        <button class="tab" data-zone="Dispensa">Dispensa</button>
+        <button class="tab" data-zone="Freezer">Freezer</button>
+        <button class="tab" data-zone="Expiring">In scadenza</button>
+      </div>
+    </section>
+
+    <!-- Griglia prodotti -->
+    <main id="itemsGrid" class="items-grid"></main>
+  </div>
+
+  <!-- Modal Aggiungi / Modifica -->
+  <div id="itemModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="modalTitle">Aggiungi prodotto</h2>
+        <button class="btn btn-icon" id="closeItemModal">✕</button>
+      </div>
+
+      <div id="quickFavorites" class="chips"></div>
+
+      <form id="itemForm">
+        <input type="hidden" id="editId" />
+
+        <div class="field">
+          <label for="itemName">Prodotto (scrivi 2+ lettere per suggerimento rapido)</label>
+          <input id="itemName" type="text" placeholder="Es. Tortellini, Latte, Yogurt..." autocomplete="off" required />
+          <div id="suggestionsBox" class="suggestions hidden"></div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="itemBrand">Marca (opzionale)</label>
+            <input id="itemBrand" type="text" placeholder="Es. Rana, Granarolo..." autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="itemZone">Zona</label>
+            <select id="itemZone">
+              <option value="Frigo">🧊 Frigo</option>
+              <option value="Dispensa">🥫 Dispensa</option>
+              <option value="Freezer">❄️ Freezer</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="itemExpiry">Data di scadenza</label>
+            <input id="itemExpiry" type="date" required />
+          </div>
+          <div class="field">
+            <label for="itemQty">Quantità</label>
+            <input id="itemQty" type="number" min="1" value="1" required />
+          </div>
+        </div>
+
+        <div class="chips" style="margin-top: -4px;">
+          <button type="button" class="chip" data-add-days="3">+3 giorni</button>
+          <button type="button" class="chip" data-add-days="7">+1 settimana</button>
+          <button type="button" class="chip" data-add-days="14">+2 settimane</button>
+          <button type="button" class="chip" data-add-days="30">+1 mese</button>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="saveAndNewBtn" class="btn" style="flex:1;">Salva e aggiungi un altro</button>
+          <button type="submit" class="btn btn-primary" style="flex:1;">Salva</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Impostazioni e Backup -->
+  <div id="settingsModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>Impostazioni e Backup</h2>
+        <button class="btn btn-icon" id="closeSettingsModal">✕</button>
+      </div>
+
+      <div class="field">
+        <label>Codice Famiglia (PIN attuale)</label>
+        <div class="row-2">
+          <input id="newPinInput" type="password" inputmode="numeric" maxlength="6" placeholder="Nuovo PIN (4-6 cifre)" />
+          <button id="updatePinBtn" type="button" class="btn">Aggiorna PIN</button>
+        </div>
+      </div>
+
+      <hr style="border:none; border-top:1px solid var(--border); margin: 16px 0;" />
+
+      <div class="field">
+        <label>Backup JSON (salva dispensa, marche e PIN)</label>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <button id="exportJsonBtn" type="button" class="btn btn-primary btn-full">⬇️ Esporta Backup (.json)</button>
+          <label class="btn btn-full" style="margin:0; text-align:center;">
+            ⬆️ Importa Backup (.json)
+            <input id="importJsonInput" type="file" accept="application/json" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <div class="field" style="margin-top: 16px;">
+        <button id="lockAppBtn" type="button" class="btn btn-danger btn-full">🔒 Blocca app (chiedi PIN)</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'dispensaviva_data_v1';
+    const SESSION_UNLOCK_KEY = 'dispensaviva_unlocked';
+
+    const DEFAULT_DICTIONARY = [
+      { name: 'Tortellini', brand: 'Rana', zone: 'Frigo' },
+      { name: 'Latte fresco', brand: 'Granarolo', zone: 'Frigo' },
+      { name: 'Yogurt naturale', brand: 'Muller', zone: 'Frigo' },
+      { name: 'Mozzarella', brand: 'Santa Lucia', zone: 'Frigo' },
+      { name: 'Uova', brand: '', zone: 'Frigo' },
+      { name: 'Pasta', brand: 'Barilla', zone: 'Dispensa' },
+      { name: 'Sugo di pomodoro', brand: 'Mutti', zone: 'Dispensa' },
+      { name: 'Petto di pollo', brand: '', zone: 'Freezer' }
+    ];
+
+    let state = loadState();
+    let currentZone = 'Tutto';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            pin: parsed.pin || null,
+            items: Array.isArray(parsed.items) ? parsed.items : [],
+            dictionary: Array.isArray(parsed.dictionary) && parsed.dictionary.length
+              ? parsed.dictionary
+              : [...DEFAULT_DICTIONARY]
+          };
+        }
+      } catch (e) {}
+      return { pin: null, items: [], dictionary: [...DEFAULT_DICTIONARY] };
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    // --- Gestione PIN ---
+    const pinScreen = document.getElementById('pinScreen');
+    const appEl = document.getElementById('app');
+    const pinSubtitle = document.getElementById('pinSubtitle');
+    const pinInput = document.getElementById('pinInput');
+    const pinError = document.getElementById('pinError');
+    const pinSubmitBtn = document.getElementById('pinSubmitBtn');
+
+    function initAuth() {
+      if (!state.pin) {
+        pinSubtitle.textContent = 'Prima configurazione: scegli un Codice Famiglia (4–6 cifre) che userete tu e tua moglie.';
+        pinSubmitBtn.textContent = 'Imposta e inizia';
+      } else {
+        pinSubtitle.textContent = 'Inserisci il Codice Famiglia per sbloccare la dispensa.';
+        pinSubmitBtn.textContent = 'Entra';
+      }
+
+      if (state.pin && localStorage.getItem(SESSION_UNLOCK_KEY) === '1') {
+        unlockApp();
+      }
+    }
+
+    function unlockApp() {
+      localStorage.setItem(SESSION_UNLOCK_KEY, '1');
+      pinScreen.classList.add('hidden');
+      appEl.classList.remove('hidden');
+      render();
+    }
+
+    function handlePinSubmit() {
+      const val = pinInput.value.trim();
+      if (!/^\d{4,6}$/.test(val)) {
+        pinError.textContent = 'Inserisci da 4 a 6 cifre numeriche.';
+        return;
+      }
+      if (!state.pin) {
+        state.pin = val;
+        saveState();
+        pinError.textContent = '';
+        unlockApp();
+        showToast('Codice Famiglia impostato!');
+      } else if (val === state.pin) {
+        pinError.textContent = '';
+        pinInput.value = '';
+        unlockApp();
+      } else {
+        pinError.textContent = 'Codice errato. Riprova.';
+      }
+    }
+
+    pinSubmitBtn.addEventListener('click', handlePinSubmit);
+    pinInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') handlePinSubmit(); });
+
+    // --- Utility Date ---
+    function daysUntil(dateStr) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const target = new Date(dateStr + 'T00:00:00');
+      return Math.round((target - today) / 86400000);
+    }
+
+    function formatBadge(days) {
+      if (days < 0) return { text: `Scaduto da ${Math.abs(days)} gg`, cls: 'danger' };
+      if (days === 0) return { text: 'Scade oggi', cls: 'danger' };
+      if (days === 1) return { text: 'Scade domani', cls: 'danger' };
+      if (days <= 3) return { text: `Tra ${days} giorni`, cls: 'danger' };
+      if (days <= 7) return { text: `Tra ${days} giorni`, cls: 'warn' };
+      return { text: `Tra ${days} giorni`, cls: 'ok' };
+    }
+
+    function zoneIcon(z) {
+      if (z === 'Frigo') return '🧊';
+      if (z === 'Freezer') return '❄️';
+      return '🥫';
+    }
+
+    // --- Render ---
+    function render() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+
+      const expiringCount = state.items.filter(i => daysUntil(i.expiry) <= 7).length;
+      document.getElementById('statExpiring').textContent = expiringCount;
+      document.getElementById('statFrigo').textContent = state.items.filter(i => i.zone === 'Frigo').length;
+      document.getElementById('statDispensa').textContent = state.items.filter(i => i.zone === 'Dispensa').length;
+      document.getElementById('statFreezer').textContent = state.items.filter(i => i.zone === 'Freezer').length;
+
+      let filtered = [...state.items].sort((a, b) => a.expiry.localeCompare(b.expiry));
+
+      if (currentZone === 'Expiring') {
+        filtered = filtered.filter(i => daysUntil(i.expiry) <= 7);
+      } else if (currentZone !== 'Tutto') {
+        filtered = filtered.filter(i => i.zone === currentZone);
+      }
+
+      if (q) {
+        filtered = filtered.filter(i =>
+          i.name.toLowerCase().includes(q) || (i.brand || '').toLowerCase().includes(q)
+        );
+      }
+
+      const grid = document.getElementById('itemsGrid');
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="empty">Nessun prodotto trovato qui.<br/>Tocca <strong>+ Aggiungi</strong> per inserirne uno in pochi secondi.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(item => {
+        const d = daysUntil(item.expiry);
+        const badge = formatBadge(d);
+        const brandText = item.brand ? ` • ${escapeHtml(item.brand)}` : '';
+        return `
+          <article class="item-card">
+            <div class="item-top">
+              <div>
+                <h3 class="item-title">${escapeHtml(item.name)}</h3>
+                <div class="item-meta">${zoneIcon(item.zone)} ${item.zone}${brandText}</div>
+              </div>
+              <span class="badge ${badge.cls}">${badge.text}</span>
+            </div>
+            <div class="item-bottom">
+              <div class="qty-control">
+                <button class="qty-btn" onclick="changeQty('${item.id}', -1)" title="Riduci quantità">−</button>
+                <span class="qty-val">${item.qty}</span>
+                <button class="qty-btn" onclick="changeQty('${item.id}', 1)" title="Aumenta quantità">+</button>
+              </div>
+              <div class="item-actions">
+                <button class="mini-btn" onclick="consumeItem('${item.id}')" title="Consumato">✓</button>
+                <button class="mini-btn" onclick="editItem('${item.id}')" title="Modifica">✎</button>
+                <button class="mini-btn" onclick="deleteItem('${item.id}')" title="Elimina">🗑</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    // --- Azioni rapide sulle card ---
+    window.changeQty = function(id, delta) {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      item.qty += delta;
+      if (item.qty <= 0) {
+        state.items = state.items.filter(i => i.id !== id);
+        showToast('Prodotto terminato e rimosso');
+      }
+      saveState();
+      render();
+    };
+
+    window.consumeItem = function(id) {
+      state.items = state.items.filter(i => i.id !== id);
+      saveState();
+      render();
+      showToast('Segnato come consumato');
+    };
+
+    window.deleteItem = function(id) {
+      state.items = state.items.filter(i => i.id !== id);
+      saveState();
+      render();
+      showToast('Prodotto eliminato');
+    };
+
+    // --- Modal Aggiungi / Modifica + Autocompletamento Type-Ahead ---
+    const itemModal = document.getElementById('itemModal');
+    const itemForm = document.getElementById('itemForm');
+    const editIdEl = document.getElementById('editId');
+    const itemNameEl = document.getElementById('itemName');
+    const itemBrandEl = document.getElementById('itemBrand');
+    const itemZoneEl = document.getElementById('itemZone');
+    const itemExpiryEl = document.getElementById('itemExpiry');
+    const itemQtyEl = document.getElementById('itemQty');
+    const suggestionsBox = document.getElementById('suggestionsBox');
+
+    function renderQuickFavorites() {
+      const container = document.getElementById('quickFavorites');
+      container.innerHTML = state.dictionary.slice(0, 6).map((d, idx) => `
+        <button type="button" class="chip" data-fav-idx="${idx}">
+          ${escapeHtml(d.name)}${d.brand ? ' • ' + escapeHtml(d.brand) : ''}
+        </button>
+      `).join('');
+      container.querySelectorAll('[data-fav-idx]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const entry = state.dictionary[Number(btn.dataset.favIdx)];
+          applySuggestion(entry);
+        });
+      });
+    }
+
+    function applySuggestion(entry) {
+      itemNameEl.value = entry.name;
+      itemBrandEl.value = entry.brand || '';
+      itemZoneEl.value = entry.zone || 'Frigo';
+      suggestionsBox.classList.add('hidden');
+      itemExpiryEl.focus();
+    }
+
+    itemNameEl.addEventListener('input', () => {
+      const q = itemNameEl.value.trim().toLowerCase();
+      if (q.length < 2) {
+        suggestionsBox.classList.add('hidden');
+        return;
+      }
+      const matches = state.dictionary.filter(d =>
+        d.name.toLowerCase().includes(q) || (d.brand || '').toLowerCase().includes(q)
+      ).slice(0, 5);
+
+      if (!matches.length) {
+        suggestionsBox.classList.add('hidden');
+        return;
+      }
+
+      suggestionsBox.innerHTML = matches.map((m, idx) => `
+        <div class="suggestion-item" data-match-idx="${idx}">
+          <div>
+            <strong>${escapeHtml(m.name)}</strong>
+            ${m.brand ? `<span class="suggestion-brand"> • ${escapeHtml(m.brand)}</span>` : ''}
+          </div>
+          <span class="suggestion-zone">${zoneIcon(m.zone)} ${m.zone}</span>
+        </div>
+      `).join('');
+      suggestionsBox.classList.remove('hidden');
+
+      suggestionsBox.querySelectorAll('.suggestion-item').forEach(el => {
+        el.addEventListener('click', () => applySuggestion(matches[Number(el.dataset.matchIdx)]));
+      });
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.field')) suggestionsBox.classList.add('hidden');
+    });
+
+    function openAddModal() {
+      document.getElementById('modalTitle').textContent = 'Aggiungi prodotto';
+      editIdEl.value = '';
+      itemForm.reset();
+      itemQtyEl.value = 1;
+      document.getElementById('saveAndNewBtn').classList.remove('hidden');
+      renderQuickFavorites();
+      suggestionsBox.classList.add('hidden');
+      itemModal.classList.remove('hidden');
+      setTimeout(() => itemNameEl.focus(), 50);
+    }
+
+    window.editItem = function(id) {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      document.getElementById('modalTitle').textContent = 'Modifica prodotto';
+      editIdEl.value = item.id;
+      itemNameEl.value = item.name;
+      itemBrandEl.value = item.brand || '';
+      itemZoneEl.value = item.zone;
+      itemExpiryEl.value = item.expiry;
+      itemQtyEl.value = item.qty;
+      document.getElementById('saveAndNewBtn').classList.add('hidden');
+      renderQuickFavorites();
+      suggestionsBox.classList.add('hidden');
+      itemModal.classList.remove('hidden');
+    };
+
+    function rememberInDictionary(name, brand, zone) {
+      const key = name.trim().toLowerCase();
+      const idx = state.dictionary.findIndex(d => d.name.toLowerCase() === key);
+      const entry = { name: name.trim(), brand: brand.trim(), zone };
+      if (idx >= 0) {
+        state.dictionary[idx] = entry;
+      } else {
+        state.dictionary.unshift(entry);
+      }
+    }
+
+    function saveItem(keepOpen) {
+      const name = itemNameEl.value.trim();
+      const brand = itemBrandEl.value.trim();
+      const zone = itemZoneEl.value;
+      const expiry = itemExpiryEl.value;
+      const qty = Math.max(1, parseInt(itemQtyEl.value, 10) || 1);
+
+      if (!name || !expiry) {
+        showToast('Inserisci nome e data di scadenza');
+        return;
+      }
+
+      if (editIdEl.value) {
+        const idx = state.items.findIndex(i => i.id === editIdEl.value);
+        if (idx >= 0) {
+          state.items[idx] = { ...state.items[idx], name, brand, zone, expiry, qty };
+        }
+      } else {
+        state.items.push({
+          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          name, brand, zone, expiry, qty
+        });
+      }
+
+      rememberInDictionary(name, brand, zone);
+      saveState();
+      render();
+
+      if (keepOpen) {
+        itemForm.reset();
+        itemQtyEl.value = 1;
+        suggestionsBox.classList.add('hidden');
+        renderQuickFavorites();
+        itemNameEl.focus();
+        showToast('Salvato! Aggiungi il prossimo');
+      } else {
+        itemModal.classList.add('hidden');
+        showToast('Prodotto salvato');
+      }
+    }
+
+    itemForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      saveItem(false);
+    });
+    document.getElementById('saveAndNewBtn').addEventListener('click', () => saveItem(true));
+    document.getElementById('openAddBtn').addEventListener('click', openAddModal);
+    document.getElementById('closeItemModal').addEventListener('click', () => itemModal.classList.add('hidden'));
+
+    // Bottoni date veloci
+    document.querySelectorAll('[data-add-days]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const d = new Date();
+        d.setDate(d.getDate() + Number(btn.dataset.addDays));
+        itemExpiryEl.value = d.toISOString().split('T')[0];
+      });
+    });
+
+    // Filtri e ricerca
+    document.getElementById('searchInput').addEventListener('input', render);
+    document.querySelectorAll('#zoneTabs .tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('#zoneTabs .tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        currentZone = tab.dataset.zone;
+        render();
+      });
+    });
+    document.querySelectorAll('.stat-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const filter = card.dataset.filter;
+        currentZone = filter;
+        document.querySelectorAll('#zoneTabs .tab').forEach(t => {
+          t.classList.toggle('active', t.dataset.zone === filter);
+        });
+        render();
+      });
+    });
+
+    // --- Impostazioni e Backup JSON ---
+    const settingsModal = document.getElementById('settingsModal');
+    document.getElementById('openSettingsBtn').addEventListener('click', () => settingsModal.classList.remove('hidden'));
+    document.getElementById('closeSettingsModal').addEventListener('click', () => settingsModal.classList.add('hidden'));
+
+    document.getElementById('updatePinBtn').addEventListener('click', () => {
+      const val = document.getElementById('newPinInput').value.trim();
+      if (!/^\d{4,6}$/.test(val)) {
+        showToast('Il PIN deve avere 4–6 cifre');
+        return;
+      }
+      state.pin = val;
+      saveState();
+      document.getElementById('newPinInput').value = '';
+      showToast('Codice Famiglia aggiornato');
+    });
+
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `dispensaviva-backup-${new Date().toISOString().split('T')[0]}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup esportato');
+    });
+
+    document.getElementById('importJsonInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const imported = JSON.parse(reader.result);
+          if (!Array.isArray(imported.items)) throw new Error('Formato non valido');
+          state = {
+            pin: imported.pin || state.pin,
+            items: imported.items,
+            dictionary: Array.isArray(imported.dictionary) ? imported.dictionary : state.dictionary
+          };
+          saveState();
+          render();
+          settingsModal.classList.add('hidden');
+          showToast('Backup ripristinato!');
+        } catch (err) {
+          showToast('Errore nel file JSON');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('lockAppBtn').addEventListener('click', () => {
+      localStorage.removeItem(SESSION_UNLOCK_KEY);
+      settingsModal.classList.add('hidden');
+      appEl.classList.add('hidden');
+      pinScreen.classList.remove('hidden');
+      pinInput.value = '';
+    });
+
+    initAuth();
+  </script>
+</body>
+</html>
