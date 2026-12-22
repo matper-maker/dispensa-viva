@@ -2,858 +2,641 @@
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>DispensaViva</title>
-
-  <!-- Ottimizzazione Apple iOS/macOS e PWA -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="DispensaViva" />
-  <meta name="theme-color" content="#3f624d" />
-
+  <title>DispensaViva</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --bg: #f6f7f5;
-      --surface: #ffffff;
-      --surface-soft: #eef2ee;
-      --text: #1c1f1d;
-      --muted: #667068;
-      --primary: #3f624d;
-      --primary-hover: #314d3c;
-      --border: #e1e6e1;
-
-      --danger: #d94336;
-      --danger-bg: #fdeceb;
-      --warn: #d48806;
-      --warn-bg: #fff5db;
-      --ok: #2e7d4f;
-      --ok-bg: #e7f4ec;
-
+      --bg: #f6f7f4;
+      --card: #ffffff;
+      --text: #1f2922;
+      --muted: #66736a;
+      --primary: #3b5f46;
+      --primary-hover: #2f4d38;
+      --danger: #d94343;
+      --danger-bg: #fdecec;
+      --warn: #d97706;
+      --warn-bg: #fef3c7;
+      --ok: #2e8540;
+      --border: #e4e9e5;
       --radius: 16px;
-      --radius-sm: 12px;
-      --shadow: 0 4px 16px rgba(28, 31, 29, 0.05);
-      --safe-top: env(safe-area-inset-top, 0px);
-      --safe-bottom: env(safe-area-inset-bottom, 0px);
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding-top: var(--safe-top);
-      padding-bottom: calc(24px + var(--safe-bottom));
-      min-height: 100vh;
+      padding: env(safe-area-inset-top) 14px calc(env(safe-area-inset-bottom) + 28px);
     }
 
-    /* Schermata PIN */
-    .pin-screen {
-      position: fixed;
-      inset: 0;
-      background: var(--bg);
-      z-index: 100;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
+    .app {
+      max-width: 680px;
+      margin: 0 auto;
     }
-    .pin-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 24px;
-      padding: 32px 24px;
-      width: 100%;
-      max-width: 360px;
-      text-align: center;
-      box-shadow: var(--shadow);
-    }
-    .pin-logo {
-      width: 56px;
-      height: 56px;
-      border-radius: 16px;
-      background: var(--surface-soft);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 28px;
-      margin-bottom: 12px;
-    }
-    .pin-card h1 { margin: 0 0 6px; font-size: 24px; letter-spacing: -0.02em; }
-    .pin-card p { margin: 0 0 20px; color: var(--muted); font-size: 14px; line-height: 1.4; }
-    .pin-input {
-      width: 100%;
-      font-size: 26px;
-      letter-spacing: 0.35em;
-      text-align: center;
-      padding: 14px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      outline: none;
-      margin-bottom: 12px;
-    }
-    .pin-input:focus { border-color: var(--primary); background: var(--surface); }
-    .pin-error { color: var(--danger); font-size: 13px; min-height: 18px; margin-bottom: 8px; }
-
-    /* Layout principale */
-    .app { max-width: 1100px; margin: 0 auto; padding: 16px; }
-    .hidden { display: none !important; }
 
     header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 18px;
+      padding: 14px 2px 12px;
+      gap: 10px;
     }
+
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
     }
-    .brand-icon {
-      width: 38px;
-      height: 38px;
-      border-radius: 12px;
+
+    .logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
       background: var(--primary);
-      color: #fff;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 20px;
+      font-size: 22px;
+      color: #fff;
+      box-shadow: 0 4px 10px rgba(59, 95, 70, 0.2);
+      flex-shrink: 0;
     }
-    .brand h1 { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
-    .brand span { display: block; font-size: 12px; color: var(--muted); }
-    .sync-status {
-      display: inline-flex;
+
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .status {
+      display: flex;
       align-items: center;
-      gap: 5px;
-      font-size: 12px;
+      gap: 6px;
+      font-size: 13px;
       color: var(--muted);
+      margin-top: 2px;
     }
-    .sync-dot {
+
+    .dot {
       width: 8px;
       height: 8px;
-      border-radius: 999px;
-      background: #9aa39c;
+      border-radius: 50%;
+      background: #9ca3af;
       display: inline-block;
     }
-    .sync-dot.ok { background: var(--ok); }
-    .sync-dot.busy { background: var(--warn); }
-    .sync-dot.err { background: var(--danger); }
+    .dot.ok { background: var(--ok); }
+    .dot.off { background: var(--danger); }
 
-    .header-actions { display: flex; gap: 8px; align-items: center; }
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
 
-    .btn {
+    .icon-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
       border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      padding: 10px 14px;
-      border-radius: var(--radius-sm);
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
+      background: var(--card);
+      font-size: 19px;
+      display: flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      transition: background 0.15s, transform 0.1s;
-    }
-    .btn:active { transform: scale(0.98); }
-    .btn-primary {
-      background: var(--primary);
-      color: #fff;
-      border-color: var(--primary);
-    }
-    .btn-primary:hover { background: var(--primary-hover); }
-    .btn-icon { width: 40px; height: 40px; padding: 0; font-size: 18px; }
-    .btn-danger { color: var(--danger); border-color: #f3cbc7; background: var(--danger-bg); }
-    .btn-full { width: 100%; }
-
-    /* Card riepilogo */
-    .summary-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 12px;
-      margin-bottom: 18px;
-    }
-    .stat-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px 16px;
-      box-shadow: var(--shadow);
       cursor: pointer;
     }
-    .stat-card.alert { background: var(--danger-bg); border-color: #f5cbc6; }
-    .stat-card .label { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
-    .stat-card.alert .label { color: var(--danger); }
-    .stat-card .value { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
-    .stat-card.alert .value { color: var(--danger); }
 
-    /* Barra controlli */
-    .controls {
+    .add-btn {
+      height: 42px;
+      padding: 0 14px;
+      border-radius: 13px;
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      font-size: 16px;
+      cursor: pointer;
       display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
       align-items: center;
-      justify-content: space-between;
-      margin-bottom: 16px;
+      gap: 4px;
     }
-    .search-wrap {
-      flex: 1;
-      min-width: 200px;
-      position: relative;
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
     }
-    .search-wrap input {
-      width: 100%;
-      padding: 11px 14px 11px 38px;
-      border-radius: var(--radius-sm);
+
+    .stat-card {
+      background: var(--card);
       border: 1px solid var(--border);
-      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 14px;
+      cursor: pointer;
+      transition: transform 0.1s ease;
+    }
+    .stat-card:active { transform: scale(0.98); }
+    .stat-card.alert {
+      background: var(--danger-bg);
+      border-color: #f8c6c6;
+    }
+    .stat-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .stat-card.alert .stat-label { color: var(--danger); }
+    .stat-num {
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 1;
+    }
+    .stat-card.alert .stat-num { color: var(--danger); }
+
+    .search-box {
+      position: relative;
+      margin-bottom: 12px;
+    }
+    .search-box input {
+      width: 100%;
+      padding: 12px 14px 12px 40px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--card);
       font-size: 15px;
       color: var(--text);
       outline: none;
     }
-    .search-wrap input:focus { border-color: var(--primary); }
-    .search-icon {
+    .search-box span {
       position: absolute;
-      left: 12px;
+      left: 13px;
       top: 50%;
       transform: translateY(-50%);
+      font-size: 16px;
       opacity: 0.55;
-      pointer-events: none;
     }
 
     .tabs {
       display: flex;
-      gap: 6px;
-      background: var(--surface-soft);
-      padding: 4px;
-      border-radius: var(--radius-sm);
+      gap: 8px;
       overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+      scrollbar-width: none;
     }
+    .tabs::-webkit-scrollbar { display: none; }
+
     .tab {
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      padding: 8px 13px;
-      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #eef1ee;
+      color: var(--text);
+      padding: 9px 15px;
+      border-radius: 12px;
       font-size: 14px;
       font-weight: 600;
-      cursor: pointer;
       white-space: nowrap;
+      cursor: pointer;
     }
     .tab.active {
-      background: var(--surface);
-      color: var(--text);
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+      background: var(--card);
+      border-color: var(--primary);
+      color: var(--primary);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
     }
 
-    /* Griglia prodotti */
-    .items-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-      gap: 12px;
-    }
-    .item-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px;
-      box-shadow: var(--shadow);
+    .list {
       display: flex;
       flex-direction: column;
       gap: 10px;
     }
-    .item-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 10px;
-    }
-    .item-title { font-size: 16px; font-weight: 700; margin: 0 0 2px; }
-    .item-meta { font-size: 13px; color: var(--muted); }
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      padding: 5px 10px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
-      white-space: nowrap;
-    }
-    .badge.danger { background: var(--danger-bg); color: var(--danger); }
-    .badge.warn { background: var(--warn-bg); color: var(--warn); }
-    .badge.ok { background: var(--ok-bg); color: var(--ok); }
-
-    .item-bottom {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding-top: 8px;
-      border-top: 1px solid var(--bg);
-    }
-    .qty-control {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: var(--bg);
-      padding: 3px;
-      border-radius: 10px;
-    }
-    .qty-btn {
-      width: 28px;
-      height: 28px;
-      border: none;
-      background: var(--surface);
-      border-radius: 8px;
-      font-size: 16px;
-      font-weight: 700;
-      cursor: pointer;
-      color: var(--text);
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
-    }
-    .qty-val { font-size: 14px; font-weight: 700; min-width: 18px; text-align: center; }
-    .item-actions { display: flex; gap: 6px; }
-    .mini-btn {
-      width: 32px;
-      height: 32px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      border-radius: 9px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 14px;
-    }
 
     .empty {
-      grid-column: 1 / -1;
-      text-align: center;
-      padding: 48px 16px;
-      background: var(--surface);
+      background: var(--card);
       border: 1px dashed var(--border);
       border-radius: var(--radius);
+      padding: 36px 20px;
+      text-align: center;
       color: var(--muted);
+      font-size: 15px;
+      line-height: 1.5;
     }
 
-    /* Modali */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(18, 22, 19, 0.45);
-      backdrop-filter: blur(4px);
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-      z-index: 50;
-      padding: 12px;
-    }
-    @media (min-width: 640px) {
-      .modal-backdrop { align-items: center; }
-    }
-    .modal {
-      background: var(--surface);
-      width: 100%;
-      max-width: 480px;
-      border-radius: 22px;
-      padding: 20px;
-      max-height: 92vh;
-      overflow-y: auto;
-      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.18);
-    }
-    .modal-head {
+    .item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 16px;
+      gap: 12px;
     }
-    .modal-head h2 { margin: 0; font-size: 19px; }
 
-    .field { margin-bottom: 14px; position: relative; }
+    .item-main {
+      min-width: 0;
+      flex: 1;
+    }
+    .item-title {
+      font-weight: 700;
+      font-size: 16px;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .item-meta {
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #eef1ee;
+      color: var(--text);
+    }
+    .badge.exp-soon { background: var(--warn-bg); color: var(--warn); }
+    .badge.exp-bad { background: var(--danger-bg); color: var(--danger); }
+    .badge.exp-ok { background: #e6f4ea; color: var(--ok); }
+
+    .item-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .qty-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-weight: 700;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .qty-val {
+      min-width: 22px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 15px;
+    }
+    .del-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      border: none;
+      background: var(--danger-bg);
+      color: var(--danger);
+      font-size: 15px;
+      cursor: pointer;
+      margin-left: 2px;
+    }
+
+    /* Modals */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.35);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 100;
+      padding: 12px;
+    }
+    .overlay.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      background: var(--card);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.2);
+      margin-bottom: env(safe-area-inset-bottom);
+    }
+    .modal h2 {
+      margin: 0 0 14px;
+      font-size: 19px;
+    }
+    .field {
+      margin-bottom: 12px;
+    }
     .field label {
       display: block;
       font-size: 13px;
       font-weight: 600;
       color: var(--muted);
-      margin-bottom: 6px;
+      margin-bottom: 5px;
     }
     .field input, .field select {
       width: 100%;
       padding: 11px 12px;
-      border-radius: var(--radius-sm);
+      border-radius: 12px;
       border: 1px solid var(--border);
-      background: var(--bg);
       font-size: 15px;
-      color: var(--text);
-      outline: none;
-    }
-    .field input:focus, .field select:focus {
-      border-color: var(--primary);
-      background: var(--surface);
-    }
-
-    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-
-    /* Chip rapidi e autocompletamento */
-    .chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 12px;
-    }
-    .chip {
-      border: 1px solid var(--border);
       background: var(--bg);
       color: var(--text);
-      padding: 6px 10px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
     }
-    .chip:hover { background: var(--surface-soft); border-color: var(--primary); }
-
-    .suggestions {
-      position: absolute;
-      top: 100%;
-      left: 0;
-      right: 0;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12);
-      z-index: 60;
-      margin-top: 4px;
-      overflow: hidden;
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
     }
-    .suggestion-item {
-      padding: 10px 12px;
+    .modal-actions {
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      cursor: pointer;
-      font-size: 14px;
-      border-bottom: 1px solid var(--bg);
-    }
-    .suggestion-item:last-child { border-bottom: none; }
-    .suggestion-item:hover { background: var(--surface-soft); }
-    .suggestion-brand { color: var(--primary); font-weight: 600; }
-    .suggestion-zone { font-size: 12px; color: var(--muted); }
-
-    .modal-footer {
-      display: flex;
-      gap: 8px;
+      gap: 10px;
       margin-top: 16px;
     }
+    .btn {
+      flex: 1;
+      padding: 12px;
+      border-radius: 12px;
+      border: none;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-secondary { background: #eef1ee; color: var(--text); }
 
     .toast {
       position: fixed;
-      bottom: calc(20px + var(--safe-bottom));
       left: 50%;
-      transform: translateX(-50%);
-      background: #1c1f1d;
+      bottom: calc(env(safe-area-inset-bottom) + 20px);
+      transform: translateX(-50%) translateY(20px);
+      background: #1f2922;
       color: #fff;
       padding: 10px 16px;
-      border-radius: 999px;
-      font-size: 13px;
+      border-radius: 12px;
+      font-size: 14px;
       font-weight: 600;
-      z-index: 200;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.2s;
+      transition: all 0.2s ease;
+      z-index: 200;
+      max-width: 92vw;
+      text-align: center;
     }
-    .toast.show { opacity: 1; }
-
-    /* Responsive iPhone */
-    @media (max-width: 640px) {
-      .summary-grid { grid-template-columns: repeat(2, 1fr); }
-      .header-actions .hide-sm { display: none; }
-      .row-2 { grid-template-columns: 1fr; }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
     }
   </style>
 </head>
 <body>
-
-  <!-- Schermata Accesso PIN -->
-  <div id="pinScreen" class="pin-screen">
-    <div class="pin-card">
-      <div class="pin-logo">🧺</div>
-      <h1>DispensaViva</h1>
-      <p id="pinSubtitle">Connessione al database di famiglia...</p>
-      <input id="pinInput" class="pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="••••" autocomplete="off" />
-      <div id="pinError" class="pin-error"></div>
-      <button id="pinSubmitBtn" class="btn btn-primary btn-full">Entra</button>
-    </div>
-  </div>
-
-  <!-- App Principale -->
-  <div id="app" class="app hidden">
+  <div class="app">
     <header>
       <div class="brand">
-        <div class="brand-icon">🧺</div>
+        <div class="logo">🧺</div>
         <div>
           <h1>DispensaViva</h1>
-          <span class="sync-status">
-            <i id="syncDot" class="sync-dot"></i>
-            <span id="syncText">Connessione...</span>
-          </span>
+          <div class="status">
+            <span id="statusDot" class="dot"></span>
+            <span id="statusText">Connessione...</span>
+          </div>
         </div>
       </div>
       <div class="header-actions">
-        <button id="openSettingsBtn" class="btn btn-icon" title="Impostazioni e Backup">⚙️</button>
-        <button id="openAddBtn" class="btn btn-primary">+ <span class="hide-sm">Aggiungi</span></button>
+        <button class="icon-btn" id="settingsBtn" title="Impostazioni">⚙️</button>
+        <button class="add-btn" id="openAddBtn">＋</button>
       </div>
     </header>
 
-    <!-- Riepilogo -->
-    <section class="summary-grid">
-      <div class="stat-card alert" data-filter="Expiring">
-        <div class="label">In scadenza (≤ 7 gg)</div>
-        <div id="statExpiring" class="value">0</div>
+    <section class="stats">
+      <div class="stat-card alert" data-filter="In scadenza">
+        <div class="stat-label">In scadenza (≤ 7 gg)</div>
+        <div class="stat-num" id="countExpiring">0</div>
       </div>
       <div class="stat-card" data-filter="Frigo">
-        <div class="label">🧊 Frigo</div>
-        <div id="statFrigo" class="value">0</div>
+        <div class="stat-label">🧊 Frigo</div>
+        <div class="stat-num" id="countFrigo">0</div>
       </div>
       <div class="stat-card" data-filter="Dispensa">
-        <div class="label">🥫 Dispensa</div>
-        <div id="statDispensa" class="value">0</div>
+        <div class="stat-label">🥫 Dispensa</div>
+        <div class="stat-num" id="countDispensa">0</div>
       </div>
       <div class="stat-card" data-filter="Freezer">
-        <div class="label">❄️ Freezer</div>
-        <div id="statFreezer" class="value">0</div>
+        <div class="stat-label">❄️ Freezer</div>
+        <div class="stat-num" id="countFreezer">0</div>
       </div>
     </section>
 
-    <!-- Ricerca e filtri -->
-    <section class="controls">
-      <div class="search-wrap">
-        <span class="search-icon">🔍</span>
-        <input id="searchInput" type="search" placeholder="Cerca prodotto o marca..." />
-      </div>
-      <div class="tabs" id="zoneTabs">
-        <button class="tab active" data-zone="Tutto">Tutto</button>
-        <button class="tab" data-zone="Frigo">Frigo</button>
-        <button class="tab" data-zone="Dispensa">Dispensa</button>
-        <button class="tab" data-zone="Freezer">Freezer</button>
-        <button class="tab" data-zone="Expiring">In scadenza</button>
-      </div>
-    </section>
+    <div class="search-box">
+      <span>🔍</span>
+      <input type="text" id="searchInput" placeholder="Cerca prodotto o marca..." />
+    </div>
 
-    <!-- Griglia prodotti -->
-    <main id="itemsGrid" class="items-grid"></main>
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-tab="Tutto">Tutto</button>
+      <button class="tab" data-tab="Frigo">Frigo</button>
+      <button class="tab" data-tab="Dispensa">Dispensa</button>
+      <button class="tab" data-tab="Freezer">Freezer</button>
+      <button class="tab" data-tab="In scadenza">In scadenza</button>
+    </div>
+
+    <div class="list" id="itemList"></div>
   </div>
 
-  <!-- Modal Aggiungi / Modifica -->
-  <div id="itemModal" class="modal-backdrop hidden">
+  <!-- Add Modal -->
+  <div class="overlay" id="addModal">
     <div class="modal">
-      <div class="modal-head">
-        <h2 id="modalTitle">Aggiungi prodotto</h2>
-        <button class="btn btn-icon" id="closeItemModal">✕</button>
-      </div>
-
-      <div id="quickFavorites" class="chips"></div>
-
-      <form id="itemForm">
-        <input type="hidden" id="editId" />
-
+      <h2>Aggiungi prodotto</h2>
+      <form id="addForm">
         <div class="field">
-          <label for="itemName">Prodotto (scrivi 2+ lettere per suggerimento rapido)</label>
-          <input id="itemName" type="text" placeholder="Es. Tortellini, Latte, Yogurt..." autocomplete="off" required />
-          <div id="suggestionsBox" class="suggestions hidden"></div>
+          <label>Nome prodotto *</label>
+          <input type="text" id="fName" required placeholder="Es. Latte intero" />
         </div>
-
-        <div class="row-2">
+        <div class="field">
+          <label>Marca (opzionale)</label>
+          <input type="text" id="fBrand" placeholder="Es. Granarolo" />
+        </div>
+        <div class="row">
           <div class="field">
-            <label for="itemBrand">Marca (opzionale)</label>
-            <input id="itemBrand" type="text" placeholder="Es. Rana, Granarolo..." autocomplete="off" />
-          </div>
-          <div class="field">
-            <label for="itemZone">Zona</label>
-            <select id="itemZone">
-              <option value="Frigo">🧊 Frigo</option>
-              <option value="Dispensa">🥫 Dispensa</option>
-              <option value="Freezer">❄️ Freezer</option>
+            <label>Zona</label>
+            <select id="fZone">
+              <option value="Frigo">Frigo</option>
+              <option value="Dispensa">Dispensa</option>
+              <option value="Freezer">Freezer</option>
             </select>
           </div>
-        </div>
-
-        <div class="row-2">
           <div class="field">
-            <label for="itemExpiry">Data di scadenza</label>
-            <input id="itemExpiry" type="date" required />
-          </div>
-          <div class="field">
-            <label for="itemQty">Quantità</label>
-            <input id="itemQty" type="number" min="1" value="1" required />
+            <label>Quantità</label>
+            <input type="number" id="fQty" min="1" value="1" required />
           </div>
         </div>
-
-        <div class="chips" style="margin-top: -4px;">
-          <button type="button" class="chip" data-add-days="3">+3 giorni</button>
-          <button type="button" class="chip" data-add-days="7">+1 settimana</button>
-          <button type="button" class="chip" data-add-days="14">+2 settimane</button>
-          <button type="button" class="chip" data-add-days="30">+1 mese</button>
+        <div class="field">
+          <label>Data di scadenza *</label>
+          <input type="date" id="fExpiry" required />
         </div>
-
-        <div class="modal-footer">
-          <button type="button" id="saveAndNewBtn" class="btn" style="flex:1;">Salva e aggiungi un altro</button>
-          <button type="submit" class="btn btn-primary" style="flex:1;">Salva</button>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="closeAddBtn">Annulla</button>
+          <button type="submit" class="btn btn-primary">Salva</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Modal Impostazioni e Backup -->
-  <div id="settingsModal" class="modal-backdrop hidden">
+  <!-- Settings Modal -->
+  <div class="overlay" id="settingsModal">
     <div class="modal">
-      <div class="modal-head">
-        <h2>Impostazioni e Backup</h2>
-        <button class="btn btn-icon" id="closeSettingsModal">✕</button>
-      </div>
-
+      <h2>Impostazioni</h2>
       <div class="field">
-        <label>Codice Famiglia (PIN attuale)</label>
-        <div class="row-2">
-          <input id="newPinInput" type="password" inputmode="numeric" maxlength="6" placeholder="Nuovo PIN (4-6 cifre)" />
-          <button id="updatePinBtn" type="button" class="btn">Aggiorna PIN</button>
-        </div>
+        <label>Stato sincronizzazione</label>
+        <div id="syncInfo" style="font-size:14px; color:var(--muted); padding:8px 0;">—</div>
       </div>
-
-      <hr style="border:none; border-top:1px solid var(--border); margin: 16px 0;" />
-
       <div class="field">
-        <label>Backup JSON (salva dispensa, marche e PIN)</label>
-        <div style="display:flex; flex-direction:column; gap:8px;">
-          <button id="exportJsonBtn" type="button" class="btn btn-primary btn-full">⬇️ Esporta Backup (.json)</button>
-          <label class="btn btn-full" style="margin:0; text-align:center;">
-            ⬆️ Importa Backup (.json)
-            <input id="importJsonInput" type="file" accept="application/json" class="hidden" />
-          </label>
-        </div>
+        <label>Codice PIN famiglia (opzionale)</label>
+        <input type="text" id="pinInput" placeholder="Lascia vuoto per disattivare" />
       </div>
-
-      <div class="field" style="margin-top: 16px;">
-        <button id="lockAppBtn" type="button" class="btn btn-danger btn-full">🔒 Blocca app (chiedi PIN)</button>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="forceSyncBtn">Ricarica cloud</button>
+        <button type="button" class="btn btn-primary" id="saveSettingsBtn">Salva</button>
       </div>
     </div>
   </div>
 
-  <div id="toast" class="toast"></div>
+  <div class="toast" id="toast"></div>
 
-  <!-- Client Supabase -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     const SUPABASE_URL = 'https://wwbvwwkqgfcetxpprdez.supabase.co';
     const SUPABASE_KEY = 'sb_publishable__lrM_bBltqpWaz9P1JvUhw_M5mY-0Pb';
-    const FAMILY_ID = 'famiglia';
+    const TABLE_NAME = 'dispensa_state';
+    const ROW_ID = 'famiglia';
+    const LOCAL_KEY = 'dispensa_viva_state_v2';
 
-    const STORAGE_KEY = 'dispensaviva_data_v1';
-    const SESSION_UNLOCK_KEY = 'dispensaviva_unlocked';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    const DEFAULT_DICTIONARY = [
-      { name: 'Tortellini', brand: 'Rana', zone: 'Frigo' },
-      { name: 'Latte fresco', brand: 'Granarolo', zone: 'Frigo' },
-      { name: 'Yogurt naturale', brand: 'Muller', zone: 'Frigo' },
-      { name: 'Mozzarella', brand: 'Santa Lucia', zone: 'Frigo' },
-      { name: 'Uova', brand: '', zone: 'Frigo' },
-      { name: 'Pasta', brand: 'Barilla', zone: 'Dispensa' },
-      { name: 'Sugo di pomodoro', brand: 'Mutti', zone: 'Dispensa' },
-      { name: 'Petto di pollo', brand: '', zone: 'Freezer' }
-    ];
-
-    const sb = window.supabase
-      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
-      : null;
-
-    let state = loadLocalState();
-    let currentZone = 'Tutto';
-    let lastClientSave = 0;
-
-    function normalizeState(raw) {
-      return {
-        pin: raw && raw.pin ? String(raw.pin) : null,
-        items: raw && Array.isArray(raw.items) ? raw.items : [],
-        dictionary: raw && Array.isArray(raw.dictionary) && raw.dictionary.length
-          ? raw.dictionary
-          : [...DEFAULT_DICTIONARY]
-      };
-    }
-
-    function loadLocalState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) return normalizeState(JSON.parse(raw));
-      } catch (e) {}
-      return normalizeState(null);
-    }
-
-    function setSyncStatus(mode, text) {
-      const dot = document.getElementById('syncDot');
-      const label = document.getElementById('syncText');
-      if (!dot || !label) return;
-      dot.className = 'sync-dot ' + (mode || '');
-      label.textContent = text;
-    }
-
-    function saveLocalOnly() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    }
-
-    async function saveState() {
-      saveLocalOnly();
-      if (!sb) {
-        setSyncStatus('err', 'Solo locale');
-        return;
-      }
-      setSyncStatus('busy', 'Salvataggio...');
-      lastClientSave = Date.now();
-      const { error } = await sb
-        .from('dispensa_state')
-        .upsert({
-          id: FAMILY_ID,
-          payload: state,
-          updated_at: new Date().toISOString()
-        });
-
-      if (error) {
-        console.error('Errore salvataggio Supabase:', error.message);
-        setSyncStatus('err', 'Offline (locale)');
-        showToast('Salvato sul telefono (offline)');
-      } else {
-        setSyncStatus('ok', 'Sincronizzato');
-      }
-    }
-
-    async function loadFromCloud() {
-      if (!sb) {
-        setSyncStatus('err', 'Solo locale');
-        return false;
-      }
-      setSyncStatus('busy', 'Sincronizzazione...');
-      const { data, error } = await sb
-        .from('dispensa_state')
-        .select('payload')
-        .eq('id', FAMILY_ID)
-        .maybeSingle();
-
-      if (error) {
-        console.error('Errore lettura Supabase:', error.message);
-        setSyncStatus('err', 'Offline (locale)');
-        return false;
-      }
-      if (data && data.payload) {
-        state = normalizeState(data.payload);
-        saveLocalOnly();
-        setSyncStatus('ok', 'Sincronizzato');
-        return true;
-      }
-      setSyncStatus('ok', 'Sincronizzato');
-      return false;
-    }
-
-    function subscribeToCloud() {
-      if (!sb) return;
-      sb.channel('dispensa_sync')
-        .on(
-          'postgres_changes',
-          {
-            event: '*',
-            schema: 'public',
-            table: 'dispensa_state',
-            filter: `id=eq.${FAMILY_ID}`
-          },
-          (change) => {
-            if (!change.new || !change.new.payload) return;
-            // Evita rimbalzi immediati sullo stesso dispositivo
-            if (Date.now() - lastClientSave < 800) return;
-            state = normalizeState(change.new.payload);
-            saveLocalOnly();
-            updateAuthUI();
-            if (!appEl.classList.contains('hidden')) {
-              render();
-            }
-            setSyncStatus('ok', 'Sincronizzato');
-          }
-        )
-        .subscribe((status) => {
-          if (status === 'SUBSCRIBED') setSyncStatus('ok', 'Sincronizzato');
-        });
-    }
+    let state = { pin: null, items: [], dictionary: [] };
+    let activeTab = 'Tutto';
+    let searchQuery = '';
+    let toastTimer = null;
 
     function showToast(msg) {
       const t = document.getElementById('toast');
       t.textContent = msg;
       t.classList.add('show');
-      setTimeout(() => t.classList.remove('show'), 2200);
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
     }
 
-    // --- Gestione PIN ---
-    const pinScreen = document.getElementById('pinScreen');
-    const appEl = document.getElementById('app');
-    const pinSubtitle = document.getElementById('pinSubtitle');
-    const pinInput = document.getElementById('pinInput');
-    const pinError = document.getElementById('pinError');
-    const pinSubmitBtn = document.getElementById('pinSubmitBtn');
+    function setStatus(online, label) {
+      const dot = document.getElementById('statusDot');
+      const txt = document.getElementById('statusText');
+      dot.className = 'dot ' + (online ? 'ok' : 'off');
+      txt.textContent = label || (online ? 'Sincronizzato' : 'Offline (locale)');
+      document.getElementById('syncInfo').textContent = label || (online ? 'Connesso a Supabase' : 'Modalità locale');
+    }
 
-    function updateAuthUI() {
-      if (!state.pin) {
-        pinSubtitle.textContent = 'Prima configurazione: scegli un Codice Famiglia (4–6 cifre) che userete tu e tua moglie.';
-        pinSubmitBtn.textContent = 'Imposta e inizia';
-      } else {
-        pinSubtitle.textContent = 'Inserisci il Codice Famiglia per sbloccare la dispensa.';
-        pinSubmitBtn.textContent = 'Entra';
+    function loadLocal() {
+      try {
+        const raw = localStorage.getItem(LOCAL_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.items)) state = parsed;
+        }
+      } catch (e) {}
+    }
+
+    function saveLocal() {
+      try {
+        localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    async function loadFromCloud(silent = false) {
+      try {
+        const { data, error } = await sb
+          .from(TABLE_NAME)
+          .select('payload, updated_at')
+          .eq('id', ROW_ID)
+          .maybeSingle();
+
+        if (error) throw error;
+
+        if (data && data.payload && Array.isArray(data.payload.items)) {
+          state = {
+            pin: data.payload.pin ?? null,
+            items: data.payload.items ?? [],
+            dictionary: data.payload.dictionary ?? []
+          };
+          saveLocal();
+          render();
+          setStatus(true, 'Sincronizzato');
+        } else {
+          setStatus(true, 'Sincronizzato');
+        }
+      } catch (err) {
+        console.error('Errore lettura cloud:', err);
+        setStatus(false, 'Offline (locale)');
+        if (!silent) showToast('Errore lettura: ' + (err.message || err));
       }
     }
 
-    async function initAuth() {
-      await loadFromCloud();
-      updateAuthUI();
-      subscribeToCloud();
-
-      if (state.pin && localStorage.getItem(SESSION_UNLOCK_KEY) === '1') {
-        unlockApp();
-      }
-    }
-
-    function unlockApp() {
-      localStorage.setItem(SESSION_UNLOCK_KEY, '1');
-      pinScreen.classList.add('hidden');
-      appEl.classList.remove('hidden');
+    async function saveState() {
+      saveLocal();
       render();
-    }
+      try {
+        const { error } = await sb
+          .from(TABLE_NAME)
+          .upsert(
+            {
+              id: ROW_ID,
+              payload: state,
+              updated_at: new Date().toISOString()
+            },
+            { onConflict: 'id' }
+          );
 
-    function handlePinSubmit() {
-      const val = pinInput.value.trim();
-      if (!/^\d{4,6}$/.test(val)) {
-        pinError.textContent = 'Inserisci da 4 a 6 cifre numeriche.';
-        return;
-      }
-      if (!state.pin) {
-        state.pin = val;
-        saveState();
-        pinError.textContent = '';
-        unlockApp();
-        showToast('Codice Famiglia impostato!');
-      } else if (val === state.pin) {
-        pinError.textContent = '';
-        pinInput.value = '';
-        unlockApp();
-      } else {
-        pinError.textContent = 'Codice errato. Riprova.';
+        if (error) throw error;
+        setStatus(true, 'Sincronizzato');
+      } catch (err) {
+        console.error('Errore salvataggio cloud:', err);
+        setStatus(false, 'Errore sync');
+        showToast('Errore: ' + (err.message || err));
       }
     }
 
-    pinSubmitBtn.addEventListener('click', handlePinSubmit);
-    pinInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') handlePinSubmit(); });
+    function subscribeRealtime() {
+      sb.channel('dispensa_sync')
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: TABLE_NAME, filter: `id=eq.${ROW_ID}` },
+          (payload) => {
+            if (payload.new && payload.new.payload && Array.isArray(payload.new.payload.items)) {
+              state = {
+                pin: payload.new.payload.pin ?? null,
+                items: payload.new.payload.items ?? [],
+                dictionary: payload.new.payload.dictionary ?? []
+              };
+              saveLocal();
+              render();
+              setStatus(true, 'Sincronizzato');
+            }
+          }
+        )
+        .subscribe((status) => {
+          if (status === 'SUBSCRIBED') setStatus(true, 'Sincronizzato');
+        });
+    }
 
-    // --- Utility Date ---
     function daysUntil(dateStr) {
       const today = new Date();
       today.setHours(0, 0, 0, 0);
@@ -861,363 +644,181 @@
       return Math.round((target - today) / 86400000);
     }
 
-    function formatBadge(days) {
-      if (days < 0) return { text: `Scaduto da ${Math.abs(days)} gg`, cls: 'danger' };
-      if (days === 0) return { text: 'Scade oggi', cls: 'danger' };
-      if (days === 1) return { text: 'Scade domani', cls: 'danger' };
-      if (days <= 3) return { text: `Tra ${days} giorni`, cls: 'danger' };
-      if (days <= 7) return { text: `Tra ${days} giorni`, cls: 'warn' };
-      return { text: `Tra ${days} giorni`, cls: 'ok' };
+    function formatDate(dateStr) {
+      if (!dateStr) return '';
+      const [y, m, d] = dateStr.split('-');
+      return `${d}/${m}/${y}`;
     }
 
-    function zoneIcon(z) {
-      if (z === 'Frigo') return '🧊';
-      if (z === 'Freezer') return '❄️';
+    function zoneEmoji(zone) {
+      if (zone === 'Frigo') return '🧊';
+      if (zone === 'Freezer') return '❄️';
       return '🥫';
     }
 
-    // --- Render ---
     function render() {
-      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const items = state.items || [];
+      const q = searchQuery.trim().toLowerCase();
 
-      const expiringCount = state.items.filter(i => daysUntil(i.expiry) <= 7).length;
-      document.getElementById('statExpiring').textContent = expiringCount;
-      document.getElementById('statFrigo').textContent = state.items.filter(i => i.zone === 'Frigo').length;
-      document.getElementById('statDispensa').textContent = state.items.filter(i => i.zone === 'Dispensa').length;
-      document.getElementById('statFreezer').textContent = state.items.filter(i => i.zone === 'Freezer').length;
+      document.getElementById('countExpiring').textContent = items.filter(i => daysUntil(i.expiry) <= 7).length;
+      document.getElementById('countFrigo').textContent = items.filter(i => i.zone === 'Frigo').length;
+      document.getElementById('countDispensa').textContent = items.filter(i => i.zone === 'Dispensa').length;
+      document.getElementById('countFreezer').textContent = items.filter(i => i.zone === 'Freezer').length;
 
-      let filtered = [...state.items].sort((a, b) => a.expiry.localeCompare(b.expiry));
+      let filtered = items.filter(i => {
+        if (activeTab === 'In scadenza' && daysUntil(i.expiry) > 7) return false;
+        if (['Frigo', 'Dispensa', 'Freezer'].includes(activeTab) && i.zone !== activeTab) return false;
+        if (q) {
+          const hay = `${i.name} ${i.brand || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
 
-      if (currentZone === 'Expiring') {
-        filtered = filtered.filter(i => daysUntil(i.expiry) <= 7);
-      } else if (currentZone !== 'Tutto') {
-        filtered = filtered.filter(i => i.zone === currentZone);
-      }
+      filtered.sort((a, b) => (a.expiry || '').localeCompare(b.expiry || ''));
 
-      if (q) {
-        filtered = filtered.filter(i =>
-          i.name.toLowerCase().includes(q) || (i.brand || '').toLowerCase().includes(q)
-        );
-      }
-
-      const grid = document.getElementById('itemsGrid');
-      if (!filtered.length) {
-        grid.innerHTML = `<div class="empty">Nessun prodotto trovato qui.<br/>Tocca <strong>+ Aggiungi</strong> per inserirne uno in pochi secondi.</div>`;
+      const listEl = document.getElementById('itemList');
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="empty">Nessun prodotto trovato qui.<br>Tocca <strong>+ Aggiungi</strong> per inserirne uno in pochi secondi.</div>`;
         return;
       }
 
-      grid.innerHTML = filtered.map(item => {
+      listEl.innerHTML = filtered.map(item => {
         const d = daysUntil(item.expiry);
-        const badge = formatBadge(d);
-        const brandText = item.brand ? ` • ${escapeHtml(item.brand)}` : '';
+        let badgeClass = 'exp-ok';
+        let badgeText = `Scade tra ${d} gg`;
+        if (d < 0) { badgeClass = 'exp-bad'; badgeText = `Scaduto da ${Math.abs(d)} gg`; }
+        else if (d === 0) { badgeClass = 'exp-bad'; badgeText = 'Scade oggi'; }
+        else if (d <= 7) { badgeClass = 'exp-soon'; badgeText = `Scade tra ${d} gg`; }
+
         return `
-          <article class="item-card">
-            <div class="item-top">
-              <div>
-                <h3 class="item-title">${escapeHtml(item.name)}</h3>
-                <div class="item-meta">${zoneIcon(item.zone)} ${item.zone}${brandText}</div>
+          <div class="item">
+            <div class="item-main">
+              <div class="item-title">
+                <span>${zoneEmoji(item.zone)}</span>
+                <span>${escapeHtml(item.name)}</span>
+                ${item.brand ? `<span style="font-weight:500;color:var(--muted);font-size:14px;">· ${escapeHtml(item.brand)}</span>` : ''}
               </div>
-              <span class="badge ${badge.cls}">${badge.text}</span>
-            </div>
-            <div class="item-bottom">
-              <div class="qty-control">
-                <button class="qty-btn" onclick="changeQty('${item.id}', -1)" title="Riduci quantità">−</button>
-                <span class="qty-val">${item.qty}</span>
-                <button class="qty-btn" onclick="changeQty('${item.id}', 1)" title="Aumenta quantità">+</button>
-              </div>
-              <div class="item-actions">
-                <button class="mini-btn" onclick="consumeItem('${item.id}')" title="Consumato">✓</button>
-                <button class="mini-btn" onclick="editItem('${item.id}')" title="Modifica">✎</button>
-                <button class="mini-btn" onclick="deleteItem('${item.id}')" title="Elimina">🗑</button>
+              <div class="item-meta">
+                <span class="badge ${badgeClass}">${badgeText}</span>
+                <span>${formatDate(item.expiry)}</span>
+                <span>· ${escapeHtml(item.zone)}</span>
               </div>
             </div>
-          </article>
+            <div class="item-actions">
+              <button class="qty-btn" onclick="changeQty('${item.id}', -1)">−</button>
+              <span class="qty-val">${item.qty}</span>
+              <button class="qty-btn" onclick="changeQty('${item.id}', 1)">+</button>
+              <button class="del-btn" onclick="removeItem('${item.id}')" title="Elimina">✕</button>
+            </div>
+          </div>
         `;
       }).join('');
     }
 
     function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, s => ({
+      return String(str || '').replace(/[&<>"']/g, s => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
       }[s]));
     }
 
-    // --- Azioni rapide sulle card ---
     window.changeQty = function(id, delta) {
-      const item = state.items.find(i => i.id === id);
-      if (!item) return;
-      item.qty += delta;
-      if (item.qty <= 0) {
-        state.items = state.items.filter(i => i.id !== id);
-        showToast('Prodotto terminato e rimosso');
-      }
+      const idx = state.items.findIndex(i => i.id === id);
+      if (idx === -1) return;
+      const next = (Number(state.items[idx].qty) || 1) + delta;
+      if (next <= 0) state.items.splice(idx, 1);
+      else state.items[idx].qty = next;
       saveState();
-      render();
     };
 
-    window.consumeItem = function(id) {
+    window.removeItem = function(id) {
       state.items = state.items.filter(i => i.id !== id);
       saveState();
-      render();
-      showToast('Segnato come consumato');
     };
 
-    window.deleteItem = function(id) {
-      state.items = state.items.filter(i => i.id !== id);
-      saveState();
-      render();
-      showToast('Prodotto eliminato');
-    };
-
-    // --- Modal Aggiungi / Modifica + Autocompletamento Type-Ahead ---
-    const itemModal = document.getElementById('itemModal');
-    const itemForm = document.getElementById('itemForm');
-    const editIdEl = document.getElementById('editId');
-    const itemNameEl = document.getElementById('itemName');
-    const itemBrandEl = document.getElementById('itemBrand');
-    const itemZoneEl = document.getElementById('itemZone');
-    const itemExpiryEl = document.getElementById('itemExpiry');
-    const itemQtyEl = document.getElementById('itemQty');
-    const suggestionsBox = document.getElementById('suggestionsBox');
-
-    function renderQuickFavorites() {
-      const container = document.getElementById('quickFavorites');
-      container.innerHTML = state.dictionary.slice(0, 6).map((d, idx) => `
-        <button type="button" class="chip" data-fav-idx="${idx}">
-          ${escapeHtml(d.name)}${d.brand ? ' • ' + escapeHtml(d.brand) : ''}
-        </button>
-      `).join('');
-      container.querySelectorAll('[data-fav-idx]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const entry = state.dictionary[Number(btn.dataset.favIdx)];
-          applySuggestion(entry);
-        });
-      });
-    }
-
-    function applySuggestion(entry) {
-      itemNameEl.value = entry.name;
-      itemBrandEl.value = entry.brand || '';
-      itemZoneEl.value = entry.zone || 'Frigo';
-      suggestionsBox.classList.add('hidden');
-      itemExpiryEl.focus();
-    }
-
-    itemNameEl.addEventListener('input', () => {
-      const q = itemNameEl.value.trim().toLowerCase();
-      if (q.length < 2) {
-        suggestionsBox.classList.add('hidden');
-        return;
-      }
-      const matches = state.dictionary.filter(d =>
-        d.name.toLowerCase().includes(q) || (d.brand || '').toLowerCase().includes(q)
-      ).slice(0, 5);
-
-      if (!matches.length) {
-        suggestionsBox.classList.add('hidden');
-        return;
-      }
-
-      suggestionsBox.innerHTML = matches.map((m, idx) => `
-        <div class="suggestion-item" data-match-idx="${idx}">
-          <div>
-            <strong>${escapeHtml(m.name)}</strong>
-            ${m.brand ? `<span class="suggestion-brand"> • ${escapeHtml(m.brand)}</span>` : ''}
-          </div>
-          <span class="suggestion-zone">${zoneIcon(m.zone)} ${m.zone}</span>
-        </div>
-      `).join('');
-      suggestionsBox.classList.remove('hidden');
-
-      suggestionsBox.querySelectorAll('.suggestion-item').forEach(el => {
-        el.addEventListener('click', () => applySuggestion(matches[Number(el.dataset.matchIdx)]));
-      });
-    });
-
-    document.addEventListener('click', (e) => {
-      if (!e.target.closest('.field')) suggestionsBox.classList.add('hidden');
-    });
-
-    function openAddModal() {
-      document.getElementById('modalTitle').textContent = 'Aggiungi prodotto';
-      editIdEl.value = '';
-      itemForm.reset();
-      itemQtyEl.value = 1;
-      document.getElementById('saveAndNewBtn').classList.remove('hidden');
-      renderQuickFavorites();
-      suggestionsBox.classList.add('hidden');
-      itemModal.classList.remove('hidden');
-      setTimeout(() => itemNameEl.focus(), 50);
-    }
-
-    window.editItem = function(id) {
-      const item = state.items.find(i => i.id === id);
-      if (!item) return;
-      document.getElementById('modalTitle').textContent = 'Modifica prodotto';
-      editIdEl.value = item.id;
-      itemNameEl.value = item.name;
-      itemBrandEl.value = item.brand || '';
-      itemZoneEl.value = item.zone;
-      itemExpiryEl.value = item.expiry;
-      itemQtyEl.value = item.qty;
-      document.getElementById('saveAndNewBtn').classList.add('hidden');
-      renderQuickFavorites();
-      suggestionsBox.classList.add('hidden');
-      itemModal.classList.remove('hidden');
-    };
-
-    function rememberInDictionary(name, brand, zone) {
-      const key = name.trim().toLowerCase();
-      const idx = state.dictionary.findIndex(d => d.name.toLowerCase() === key);
-      const entry = { name: name.trim(), brand: brand.trim(), zone };
-      if (idx >= 0) {
-        state.dictionary[idx] = entry;
-      } else {
-        state.dictionary.unshift(entry);
-      }
-    }
-
-    function saveItem(keepOpen) {
-      const name = itemNameEl.value.trim();
-      const brand = itemBrandEl.value.trim();
-      const zone = itemZoneEl.value;
-      const expiry = itemExpiryEl.value;
-      const qty = Math.max(1, parseInt(itemQtyEl.value, 10) || 1);
-
-      if (!name || !expiry) {
-        showToast('Inserisci nome e data di scadenza');
-        return;
-      }
-
-      if (editIdEl.value) {
-        const idx = state.items.findIndex(i => i.id === editIdEl.value);
-        if (idx >= 0) {
-          state.items[idx] = { ...state.items[idx], name, brand, zone, expiry, qty };
-        }
-      } else {
-        state.items.push({
-          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-          name, brand, zone, expiry, qty
-        });
-      }
-
-      rememberInDictionary(name, brand, zone);
-      saveState();
-      render();
-
-      if (keepOpen) {
-        itemForm.reset();
-        itemQtyEl.value = 1;
-        suggestionsBox.classList.add('hidden');
-        renderQuickFavorites();
-        itemNameEl.focus();
-        showToast('Salvato! Aggiungi il prossimo');
-      } else {
-        itemModal.classList.add('hidden');
-        showToast('Prodotto salvato');
-      }
-    }
-
-    itemForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      saveItem(false);
-    });
-    document.getElementById('saveAndNewBtn').addEventListener('click', () => saveItem(true));
-    document.getElementById('openAddBtn').addEventListener('click', openAddModal);
-    document.getElementById('closeItemModal').addEventListener('click', () => itemModal.classList.add('hidden'));
-
-    // Bottoni date veloci
-    document.querySelectorAll('[data-add-days]').forEach(btn => {
+    // UI Events
+    document.querySelectorAll('.tab').forEach(btn => {
       btn.addEventListener('click', () => {
-        const d = new Date();
-        d.setDate(d.getDate() + Number(btn.dataset.addDays));
-        itemExpiryEl.value = d.toISOString().split('T')[0];
-      });
-    });
-
-    // Filtri e ricerca
-    document.getElementById('searchInput').addEventListener('input', render);
-    document.querySelectorAll('#zoneTabs .tab').forEach(tab => {
-      tab.addEventListener('click', () => {
-        document.querySelectorAll('#zoneTabs .tab').forEach(t => t.classList.remove('active'));
-        tab.classList.add('active');
-        currentZone = tab.dataset.zone;
+        document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeTab = btn.dataset.tab;
         render();
       });
     });
+
     document.querySelectorAll('.stat-card').forEach(card => {
       card.addEventListener('click', () => {
-        const filter = card.dataset.filter;
-        currentZone = filter;
-        document.querySelectorAll('#zoneTabs .tab').forEach(t => {
-          t.classList.toggle('active', t.dataset.zone === filter);
+        const target = card.dataset.filter;
+        activeTab = target;
+        document.querySelectorAll('.tab').forEach(b => {
+          b.classList.toggle('active', b.dataset.tab === target);
         });
         render();
       });
     });
 
-    // --- Impostazioni e Backup JSON ---
-    const settingsModal = document.getElementById('settingsModal');
-    document.getElementById('openSettingsBtn').addEventListener('click', () => settingsModal.classList.remove('hidden'));
-    document.getElementById('closeSettingsModal').addEventListener('click', () => settingsModal.classList.add('hidden'));
-
-    document.getElementById('updatePinBtn').addEventListener('click', () => {
-      const val = document.getElementById('newPinInput').value.trim();
-      if (!/^\d{4,6}$/.test(val)) {
-        showToast('Il PIN deve avere 4–6 cifre');
-        return;
-      }
-      state.pin = val;
-      saveState();
-      document.getElementById('newPinInput').value = '';
-      showToast('Codice Famiglia aggiornato');
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      render();
     });
 
-    document.getElementById('exportJsonBtn').addEventListener('click', () => {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `dispensaviva-backup-${new Date().toISOString().split('T')[0]}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('Backup esportato');
+    const addModal = document.getElementById('addModal');
+    document.getElementById('openAddBtn').addEventListener('click', () => {
+      document.getElementById('fExpiry').value = new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0];
+      addModal.classList.add('open');
+      setTimeout(() => document.getElementById('fName').focus(), 100);
     });
+    document.getElementById('closeAddBtn').addEventListener('click', () => addModal.classList.remove('open'));
 
-    document.getElementById('importJsonInput').addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const imported = JSON.parse(reader.result);
-          if (!Array.isArray(imported.items)) throw new Error('Formato non valido');
-          state = normalizeState({
-            pin: imported.pin || state.pin,
-            items: imported.items,
-            dictionary: Array.isArray(imported.dictionary) ? imported.dictionary : state.dictionary
-          });
-          saveState();
-          render();
-          settingsModal.classList.add('hidden');
-          showToast('Backup ripristinato!');
-        } catch (err) {
-          showToast('Errore nel file JSON');
-        }
+    document.getElementById('addForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const item = {
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        name: document.getElementById('fName').value.trim(),
+        brand: document.getElementById('fBrand').value.trim(),
+        zone: document.getElementById('fZone').value,
+        qty: parseInt(document.getElementById('fQty').value, 10) || 1,
+        expiry: document.getElementById('fExpiry').value
       };
-      reader.readAsText(file);
-      e.target.value = '';
+      if (!item.name || !item.expiry) return;
+      state.items.push(item);
+      addModal.classList.remove('open');
+      e.target.reset();
+      saveState();
     });
 
-    document.getElementById('lockAppBtn').addEventListener('click', () => {
-      localStorage.removeItem(SESSION_UNLOCK_KEY);
-      settingsModal.classList.add('hidden');
-      appEl.classList.add('hidden');
-      pinScreen.classList.remove('hidden');
-      pinInput.value = '';
+    const settingsModal = document.getElementById('settingsModal');
+    document.getElementById('settingsBtn').addEventListener('click', () => {
+      document.getElementById('pinInput').value = state.pin || '';
+      settingsModal.classList.add('open');
+    });
+    document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+      state.pin = document.getElementById('pinInput').value.trim() || null;
+      settingsModal.classList.remove('open');
+      saveState();
+    });
+    document.getElementById('forceSyncBtn').addEventListener('click', () => {
+      loadFromCloud(false);
+      settingsModal.classList.remove('open');
     });
 
-    initAuth();
+    [addModal, settingsModal].forEach(m => {
+      m.addEventListener('click', (e) => {
+        if (e.target === m) m.classList.remove('open');
+      });
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        loadFromCloud(true);
+      }
+    });
+
+    // Init
+    loadLocal();
+    render();
+    loadFromCloud(true);
+    subscribeRealtime();
   </script>
 </body>
 </html>
