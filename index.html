@@ -270,11 +270,7 @@
     }
 
     /* Shopping list */
-    .shop-add {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
+    .shop-add { display: flex; gap: 8px; margin-bottom: 12px; }
     .shop-add input {
       flex: 1;
       padding: 12px 14px;
@@ -284,16 +280,8 @@
       font-size: 15px;
       outline: none;
     }
-    .shop-check {
-      width: 22px;
-      height: 22px;
-      accent-color: var(--primary);
-      flex-shrink: 0;
-    }
-    .shop-item.done .shop-name {
-      text-decoration: line-through;
-      color: var(--muted);
-    }
+    .shop-check { width: 22px; height: 22px; accent-color: var(--primary); flex-shrink: 0; }
+    .shop-item.done .shop-name { text-decoration: line-through; color: var(--muted); }
     .move-btn {
       padding: 6px 10px;
       border-radius: 9px;
@@ -307,12 +295,7 @@
     }
 
     /* Suggestions */
-    .suggestions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 8px;
-    }
+    .suggestions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .sug-chip {
       border: 1px solid var(--border);
       background: var(--primary-soft);
@@ -322,6 +305,14 @@
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
+    }
+
+    .hint-text {
+      font-size: 12px;
+      color: var(--ok);
+      font-weight: 600;
+      margin-top: 5px;
+      min-height: 15px;
     }
 
     /* Modals */
@@ -471,7 +462,7 @@
         <input type="hidden" id="editId" value="" />
         <div class="field">
           <label>Nome prodotto *</label>
-          <input type="text" id="fName" required placeholder="Es. Latte intero" autocomplete="off" />
+          <input type="text" id="fName" required placeholder="Es. Lattuga, Latte intero..." autocomplete="off" />
           <div class="suggestions" id="suggestionsBox"></div>
         </div>
         <div class="field">
@@ -495,6 +486,7 @@
         <div class="field">
           <label>Data di scadenza *</label>
           <input type="date" id="fExpiry" required />
+          <div class="hint-text" id="expiryHint"></div>
         </div>
         <div class="modal-actions">
           <button type="button" class="btn btn-danger" id="deleteFromEditBtn" style="display:none;">Elimina</button>
@@ -539,21 +531,30 @@
 
     const DEFAULT_DICT = [
       { name: 'Latte', brand: '', zone: 'Frigo' },
+      { name: 'Lattuga', brand: '', zone: 'Frigo' },
+      { name: 'Rucola', brand: '', zone: 'Frigo' },
+      { name: 'Spinaci', brand: '', zone: 'Frigo' },
+      { name: 'Zucchine', brand: '', zone: 'Frigo' },
+      { name: 'Pomodori', brand: '', zone: 'Frigo' },
+      { name: 'Carote', brand: '', zone: 'Frigo' },
       { name: 'Uova', brand: '', zone: 'Frigo' },
       { name: 'Yogurt', brand: '', zone: 'Frigo' },
-      { name: 'Burro', brand: '', zone: 'Frigo' },
-      { name: 'Parmigiano', brand: '', zone: 'Frigo' },
       { name: 'Mozzarella', brand: '', zone: 'Frigo' },
       { name: 'Pasta', brand: '', zone: 'Dispensa' },
       { name: 'Riso', brand: '', zone: 'Dispensa' },
       { name: 'Passata di pomodoro', brand: '', zone: 'Dispensa' },
       { name: 'Tonno in scatola', brand: '', zone: 'Dispensa' },
-      { name: 'Olio EVO', brand: '', zone: 'Dispensa' },
-      { name: 'Caffè', brand: '', zone: 'Dispensa' },
-      { name: 'Biscotti', brand: '', zone: 'Dispensa' },
       { name: 'Piselli surgelati', brand: '', zone: 'Freezer' },
-      { name: 'Spinaci surgelati', brand: '', zone: 'Freezer' },
       { name: 'Pane', brand: '', zone: 'Freezer' }
+    ];
+
+    // Regole di buona conservazione domestica (giorni in frigo)
+    const FRIDGE_SHELF_LIFE_DAYS = [
+      { days: 2, keys: ['pesce', 'salmone', 'merluzzo', 'gamber', 'cozz', 'vongol', 'macinato', 'trita', 'carpaccio'] },
+      { days: 3, keys: ['pollo', 'tacchino', 'carne', 'bistecc', 'salsicc', 'rucola', 'basilico', 'prezzemolo', 'erbe', 'funghi', 'fragol', 'lampon', 'mirtill', 'more'] },
+      { days: 4, keys: ['lattuga', 'insalata', 'spinaci', 'bieta', 'asparag', 'prosciutto', 'salame', 'bresaola', 'mortadella', 'affettat'] },
+      { days: 6, keys: ['zucchin', 'cetriol', 'pomodor', 'peperon', 'melanzan', 'fagiolin', 'broccol', 'cavolfior', 'uva', 'pesc', 'albicocc', 'susin'] },
+      { days: 12, keys: ['carot', 'sedan', 'finocch', 'verza', 'cavolo', 'porr', 'mel', 'per', 'aranc', 'limon', 'mandarin', 'kiwi'] }
     ];
 
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -562,6 +563,44 @@
     let activeTab = 'Tutto';
     let searchQuery = '';
     let toastTimer = null;
+    let manualExpiryEdited = false;
+
+    function addDaysISO(days) {
+      const d = new Date();
+      d.setHours(0, 0, 0, 0);
+      d.setDate(d.getDate() + days);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function getRecommendedDays(name, zone) {
+      if (zone !== 'Frigo') return null;
+      const q = (name || '').trim().toLowerCase();
+      for (const rule of FRIDGE_SHELF_LIFE_DAYS) {
+        if (rule.keys.some(k => q.includes(k))) return rule.days;
+      }
+      return 5; // default prudenziale per Frigo
+    }
+
+    function applySuggestedExpiry(force = false) {
+      const editId = document.getElementById('editId').value;
+      const hint = document.getElementById('expiryHint');
+      if (editId && !force) { hint.textContent = ''; return; }
+      if (manualExpiryEdited && !force) { hint.textContent = ''; return; }
+
+      const name = document.getElementById('fName').value;
+      const zone = document.getElementById('fZone').value;
+      const recDays = getRecommendedDays(name, zone);
+
+      if (recDays !== null) {
+        document.getElementById('fExpiry').value = addDaysISO(recDays);
+        hint.textContent = `Scadenza consigliata per Frigo: +${recDays} gg`;
+      } else {
+        hint.textContent = '';
+      }
+    }
 
     function showToast(msg) {
       const t = document.getElementById('toast');
@@ -734,6 +773,7 @@
           if (s.brand) document.getElementById('fBrand').value = s.brand;
           document.getElementById('fZone').value = s.zone || 'Dispensa';
           box.innerHTML = '';
+          applySuggestedExpiry(false);
         });
       });
     }
@@ -864,6 +904,7 @@
     window.openEdit = function(id) {
       const item = state.items.find(i => i.id === id);
       if (!item) return;
+      manualExpiryEdited = true;
       document.getElementById('editId').value = item.id;
       document.getElementById('modalTitle').textContent = 'Modifica prodotto';
       document.getElementById('fName').value = item.name || '';
@@ -871,6 +912,7 @@
       document.getElementById('fZone').value = item.zone || 'Frigo';
       document.getElementById('fQty').value = item.qty || 1;
       document.getElementById('fExpiry').value = item.expiry || '';
+      document.getElementById('expiryHint').textContent = '';
       document.getElementById('deleteFromEditBtn').style.display = 'block';
       document.getElementById('suggestionsBox').innerHTML = '';
       document.getElementById('addModal').classList.add('open');
@@ -893,18 +935,19 @@
       state.shoppingList = state.shoppingList.filter(x => x.id !== id);
       saveState();
 
+      manualExpiryEdited = false;
       document.getElementById('editId').value = '';
       document.getElementById('modalTitle').textContent = 'Aggiungi in dispensa';
       document.getElementById('fName').value = s.name;
       document.getElementById('fBrand').value = guess?.brand || '';
-      document.getElementById('fZone').value = guess?.zone || 'Dispensa';
+      document.getElementById('fZone').value = guess?.zone || 'Frigo';
       document.getElementById('fQty').value = 1;
-      document.getElementById('fExpiry').value = new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0];
+      document.getElementById('fExpiry').value = addDaysISO(7);
       document.getElementById('deleteFromEditBtn').style.display = 'none';
+      applySuggestedExpiry(true);
       document.getElementById('addModal').classList.add('open');
     };
 
-    // Tabs & Stats
     function switchTab(target) {
       activeTab = target;
       document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === target));
@@ -923,7 +966,6 @@
       render();
     });
 
-    // Shopping form
     document.getElementById('shopForm').addEventListener('submit', (e) => {
       e.preventDefault();
       const input = document.getElementById('shopInput');
@@ -938,21 +980,33 @@
       saveState();
     });
 
-    // Add / Edit modal
     const addModal = document.getElementById('addModal');
     document.getElementById('openAddBtn').addEventListener('click', () => {
+      manualExpiryEdited = false;
       document.getElementById('editId').value = '';
       document.getElementById('modalTitle').textContent = 'Aggiungi prodotto';
       document.getElementById('addForm').reset();
       document.getElementById('fQty').value = 1;
-      document.getElementById('fExpiry').value = new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0];
+      document.getElementById('fZone').value = 'Frigo';
       document.getElementById('deleteFromEditBtn').style.display = 'none';
+      applySuggestedExpiry(true);
       renderSuggestions();
       addModal.classList.add('open');
       setTimeout(() => document.getElementById('fName').focus(), 100);
     });
 
-    document.getElementById('fName').addEventListener('input', renderSuggestions);
+    document.getElementById('fName').addEventListener('input', () => {
+      renderSuggestions();
+      applySuggestedExpiry(false);
+    });
+    document.getElementById('fZone').addEventListener('change', () => {
+      applySuggestedExpiry(false);
+    });
+    document.getElementById('fExpiry').addEventListener('input', () => {
+      manualExpiryEdited = true;
+      document.getElementById('expiryHint').textContent = '';
+    });
+
     document.getElementById('closeAddBtn').addEventListener('click', () => addModal.classList.remove('open'));
 
     document.getElementById('deleteFromEditBtn').addEventListener('click', () => {
@@ -1002,7 +1056,6 @@
       saveState();
     });
 
-    // Settings
     const settingsModal = document.getElementById('settingsModal');
     document.getElementById('settingsBtn').addEventListener('click', () => {
       document.getElementById('pinInput').value = state.pin || '';
@@ -1028,7 +1081,6 @@
       if (document.visibilityState === 'visible') loadFromCloud(true);
     });
 
-    // Init
     loadLocal();
     render();
     loadFromCloud(true);
